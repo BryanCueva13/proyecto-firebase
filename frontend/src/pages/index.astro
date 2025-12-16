@@ -1,0 +1,154 @@
+---
+import MainLayout from '../layouts/MainLayout.astro';
+---
+
+<MainLayout title="Inicio - Mini Catálogo">
+  <div class="max-w-6xl mx-auto">
+    <!-- Hero Section -->
+    <section class="text-center py-12">
+      <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">
+        Bienvenido a Mini Catálogo 🛍️
+      </h1>
+      <p class="text-xl text-gray-600 mb-8">
+        Descubre productos increíbles, guarda tus favoritos y comparte tu opinión
+      </p>
+      <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <a href="/products" class="bg-indigo-600 text-white px-8 py-3 rounded-lg hover:bg-indigo-700 transition font-semibold">
+          Ver Catálogo
+        </a>
+        <a href="/register" class="border-2 border-indigo-600 text-indigo-600 px-8 py-3 rounded-lg hover:bg-indigo-50 transition font-semibold">
+          Crear Cuenta
+        </a>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="grid md:grid-cols-3 gap-8 py-12">
+      <div class="bg-white p-6 rounded-lg shadow-md text-center">
+        <div class="text-4xl mb-4">📦</div>
+        <h3 class="text-xl font-semibold mb-2">Catálogo de Productos</h3>
+        <p class="text-gray-600">
+          Explora una amplia variedad de productos con imágenes y descripciones detalladas
+        </p>
+      </div>
+
+      <div class="bg-white p-6 rounded-lg shadow-md text-center">
+        <div class="text-4xl mb-4">❤️</div>
+        <h3 class="text-xl font-semibold mb-2">Sistema de Favoritos</h3>
+        <p class="text-gray-600">
+          Guarda tus productos favoritos y accede a ellos cuando quieras
+        </p>
+      </div>
+
+      <div class="bg-white p-6 rounded-lg shadow-md text-center">
+        <div class="text-4xl mb-4">💬</div>
+        <h3 class="text-xl font-semibold mb-2">Comentarios</h3>
+        <p class="text-gray-600">
+          Comparte tu opinión y lee lo que otros usuarios piensan
+        </p>
+      </div>
+    </section>
+
+    <!-- Frase Motivacional (API Externa) -->
+    <section class="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-lg p-8 border-2 border-indigo-100">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-gray-800">💡 Frase del Día</h3>
+        <button 
+          id="refresh-quote-btn"
+          class="text-indigo-600 hover:text-indigo-700 transition text-sm font-medium"
+          title="Obtener nueva frase"
+        >
+          🔄 Nueva frase
+        </button>
+      </div>
+      <div id="quote-container" class="text-center">
+        <p class="text-gray-600">Cargando frase del día...</p>
+      </div>
+    </section>
+
+    <!-- Llamada a la Acción -->
+    <section class="mt-12 text-center bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg p-12 text-white">
+      <h2 class="text-3xl font-bold mb-4">¿Listo para empezar?</h2>
+      <p class="text-lg mb-6 opacity-90">
+        Únete a nuestra comunidad y descubre productos increíbles
+      </p>
+      <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <a 
+          href="/register" 
+          class="bg-white text-indigo-600 px-8 py-3 rounded-lg hover:bg-gray-100 transition font-semibold"
+        >
+          Crear Cuenta Gratis
+        </a>
+        <a 
+          href="/products" 
+          class="border-2 border-white text-white px-8 py-3 rounded-lg hover:bg-white hover:text-indigo-600 transition font-semibold"
+        >
+          Explorar Catálogo
+        </a>
+      </div>
+    </section>
+  </div>
+</MainLayout>
+
+<script>
+  import { externalService } from '../services/api.ts';
+
+  // Cargar frase motivacional
+  async function loadQuote() {
+    const container = document.getElementById('quote-container');
+    const refreshBtn = document.getElementById('refresh-quote-btn');
+    if (!container) return;
+
+    // Mostrar loading
+    container.innerHTML = `
+      <div class="animate-pulse">
+        <div class="h-8 bg-indigo-200 rounded w-3/4 mx-auto mb-2"></div>
+        <div class="h-4 bg-indigo-100 rounded w-1/2 mx-auto"></div>
+      </div>
+    `;
+
+    // Deshabilitar botón
+    if (refreshBtn) {
+      refreshBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      (refreshBtn as HTMLButtonElement).disabled = true;
+    }
+
+    try {
+      const data = await externalService.getQuote();
+      container.innerHTML = `
+        <div class="space-y-4">
+          <p class="text-2xl font-semibold text-gray-800 italic leading-relaxed">
+            "${data.quote}"
+          </p>
+          <p class="text-indigo-700 font-medium">— ${data.author}</p>
+        </div>
+      `;
+    } catch (error) {
+      console.error('Error al cargar frase:', error);
+      container.innerHTML = `
+        <div class="space-y-4">
+          <p class="text-xl text-gray-700 italic">
+            "El éxito es la suma de pequeños esfuerzos repetidos día tras día."
+          </p>
+          <p class="text-gray-600">— Robert Collier</p>
+          <p class="text-sm text-red-500 mt-2">
+            (Frase local - Error al conectar con API externa)
+          </p>
+        </div>
+      `;
+    } finally {
+      // Rehabilitar botón
+      if (refreshBtn) {
+        refreshBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        (refreshBtn as HTMLButtonElement).disabled = false;
+      }
+    }
+  }
+
+  // Event listener para botón de refresh
+  document.getElementById('refresh-quote-btn')?.addEventListener('click', loadQuote);
+
+  // Cargar al iniciar
+  loadQuote();
+</script>
+

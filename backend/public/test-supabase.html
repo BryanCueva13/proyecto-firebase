@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Supabase Upload</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+        button {
+            background: #4F46E5;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #4338CA;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test Supabase Storage</h1>
+
+    <!-- Test 1: Ver configuración -->
+    <div class="test-section">
+        <h2>Test 1: Verificar Configuración</h2>
+        <button onclick="testConfig()">Ver Configuración</button>
+        <pre id="config-result"></pre>
+    </div>
+
+    <!-- Test 2: Subir imagen -->
+    <div class="test-section">
+        <h2>Test 2: Subir Imagen</h2>
+        <input type="file" id="test-file" accept="image/*">
+        <button onclick="testUpload()">Subir Imagen</button>
+        <pre id="upload-result"></pre>
+    </div>
+
+    <!-- Test 3: Actualizar producto (simulado) -->
+    <div class="test-section">
+        <h2>Test 3: Actualizar Producto</h2>
+        <p>ID del producto: <input type="text" id="product-id" placeholder="-O0xxxxx" style="width: 300px;"></p>
+        <p>Nueva imagen: <input type="file" id="update-file" accept="image/*"></p>
+        <button onclick="testUpdate()">Actualizar Producto</button>
+        <pre id="update-result"></pre>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/api';
+
+        // Test 1: Ver configuración
+        async function testConfig() {
+            const resultEl = document.getElementById('config-result');
+            resultEl.textContent = 'Cargando...';
+            
+            try {
+                const response = await fetch(`${API_URL}/test/config`);
+                const data = await response.json();
+                resultEl.textContent = JSON.stringify(data, null, 2);
+                resultEl.className = 'success';
+            } catch (error) {
+                resultEl.textContent = 'Error: ' + error.message;
+                resultEl.className = 'error';
+            }
+        }
+
+        // Test 2: Subir imagen
+        async function testUpload() {
+            const fileInput = document.getElementById('test-file');
+            const resultEl = document.getElementById('upload-result');
+            
+            if (!fileInput.files[0]) {
+                resultEl.textContent = 'Por favor selecciona una imagen';
+                resultEl.className = 'error';
+                return;
+            }
+
+            resultEl.textContent = 'Subiendo...';
+            
+            try {
+                const formData = new FormData();
+                formData.append('image', fileInput.files[0]);
+
+                const response = await fetch(`${API_URL}/test/supabase`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                resultEl.textContent = JSON.stringify(data, null, 2);
+                resultEl.className = data.test_result?.success ? 'success' : 'error';
+            } catch (error) {
+                resultEl.textContent = 'Error: ' + error.message;
+                resultEl.className = 'error';
+            }
+        }
+
+        // Test 3: Actualizar producto
+        async function testUpdate() {
+            const productId = document.getElementById('product-id').value;
+            const fileInput = document.getElementById('update-file');
+            const resultEl = document.getElementById('update-result');
+
+            if (!productId) {
+                resultEl.textContent = 'Por favor ingresa un ID de producto';
+                resultEl.className = 'error';
+                return;
+            }
+
+            if (!fileInput.files[0]) {
+                resultEl.textContent = 'Por favor selecciona una imagen';
+                resultEl.className = 'error';
+                return;
+            }
+
+            resultEl.textContent = 'Actualizando...';
+            
+            try {
+                const token = localStorage.getItem('auth_token');
+                const formData = new FormData();
+                formData.append('image', fileInput.files[0]);
+                formData.append('_method', 'PUT');
+
+                const response = await fetch(`${API_URL}/products/${productId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                });
+                
+                const data = await response.json();
+                resultEl.textContent = JSON.stringify(data, null, 2);
+                resultEl.className = data.success ? 'success' : 'error';
+
+                if (data.success) {
+                    resultEl.textContent += '\n\n✅ Producto actualizado correctamente!';
+                    resultEl.textContent += '\n\nURL de la imagen: ' + data.product.image_url;
+                }
+            } catch (error) {
+                resultEl.textContent = 'Error: ' + error.message;
+                resultEl.className = 'error';
+            }
+        }
+    </script>
+</body>
+</html>

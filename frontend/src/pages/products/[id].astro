@@ -1,0 +1,306 @@
+---
+import MainLayout from '../../layouts/MainLayout.astro';
+const { id } = Astro.params;
+---
+
+<MainLayout title="Detalle del Producto">
+  <div class="max-w-6xl mx-auto">
+    <!-- Loading state -->
+    <div id="loading-state" class="text-center py-12">
+      <div class="animate-pulse">
+        <div class="w-full h-96 bg-gray-200 rounded-lg mb-4"></div>
+        <div class="h-8 bg-gray-200 rounded w-3/4 mx-auto mb-4"></div>
+        <div class="h-4 bg-gray-200 rounded w-1/2 mx-auto"></div>
+      </div>
+    </div>
+
+    <!-- Product detail -->
+    <div id="product-detail" class="hidden">
+      <div class="grid md:grid-cols-2 gap-8">
+        <!-- Image -->
+        <div>
+          <img 
+            id="product-image"
+            src=""
+            alt=""
+            class="w-full h-auto rounded-lg shadow-lg object-cover bg-gray-200"
+            onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22400%22%3E%3Crect width=%22600%22 height=%22400%22 fill=%22%23e5e7eb%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 font-family=%22Arial%22 font-size=%2228%22 fill=%22%236b7280%22%3ESin Imagen%3C/text%3E%3C/svg%3E'"
+          />
+        </div>
+
+        <!-- Info -->
+        <div>
+          <h1 id="product-name" class="text-3xl font-bold text-gray-900 mb-4"></h1>
+          
+          <div class="flex items-center gap-4 mb-6">
+            <span id="product-price" class="text-4xl font-bold text-indigo-600"></span>
+            <button 
+              id="favorite-btn"
+              class="flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 hover:border-indigo-600 transition"
+            >
+              <span id="favorite-icon">🤍</span>
+              <span id="favorite-text">Agregar a favoritos</span>
+            </button>
+          </div>
+
+          <div class="prose max-w-none mb-8">
+            <h3 class="text-lg font-semibold text-gray-900 mb-2">Descripción</h3>
+            <p id="product-description" class="text-gray-700"></p>
+          </div>
+
+          <div class="border-t pt-6">
+            <a 
+              href="/products"
+              class="inline-flex items-center text-indigo-600 hover:text-indigo-700 transition"
+            >
+              ← Volver al catálogo
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comments Section -->
+      <div class="mt-12 border-t pt-8">
+        <h2 class="text-2xl font-bold text-gray-900 mb-6">💬 Comentarios</h2>
+
+        <!-- Comment form (only for authenticated users) -->
+        <div id="comment-form-container" class="hidden mb-8">
+          <form id="comment-form" class="bg-gray-50 p-4 rounded-lg">
+            <div class="mb-4">
+              <label for="comment-content" class="block text-sm font-medium text-gray-700 mb-2">
+                Agregar un comentario
+              </label>
+              <textarea
+                id="comment-content"
+                name="content"
+                rows="3"
+                maxlength="200"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+                placeholder="Comparte tu opinión... (máx. 200 caracteres)"
+                required
+              ></textarea>
+              <p class="text-sm text-gray-500 mt-1">
+                <span id="char-count">0</span>/200 caracteres
+              </p>
+              <p id="content-error" class="text-sm text-red-600 hidden mt-1"></p>
+            </div>
+            <button
+              type="submit"
+              id="comment-submit-btn"
+              class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition disabled:opacity-50"
+            >
+              Publicar Comentario
+            </button>
+          </form>
+        </div>
+
+        <!-- Login prompt -->
+        <div id="login-prompt" class="hidden bg-gray-50 p-4 rounded-lg mb-8 text-center">
+          <p class="text-gray-700 mb-2">Inicia sesión para dejar un comentario</p>
+          <a href="/login" class="text-indigo-600 hover:text-indigo-700 font-medium">
+            Iniciar sesión →
+          </a>
+        </div>
+
+        <!-- Comments list -->
+        <div id="comments-list" class="space-y-4">
+          <p class="text-gray-500 text-center py-8">Cargando comentarios...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error state -->
+    <div id="error-state" class="hidden text-center py-12">
+      <div class="text-6xl mb-4">⚠️</div>
+      <p class="text-xl text-gray-600 mb-4">Producto no encontrado</p>
+      <a href="/products" class="text-indigo-600 hover:text-indigo-700 font-medium">
+        ← Volver al catálogo
+      </a>
+    </div>
+  </div>
+</MainLayout>
+
+<script define:vars={{ productId: id }}>
+  import { productService, favoriteService, commentService, authService } from '../../services/api.ts';
+  import { formatPrice, validateComment, handleApiError } from '../../utils/helpers.ts';
+
+  const loadingState = document.getElementById('loading-state');
+  const productDetail = document.getElementById('product-detail');
+  const errorState = document.getElementById('error-state');
+  const favoriteBtn = document.getElementById('favorite-btn');
+  const favoriteIcon = document.getElementById('favorite-icon');
+  const favoriteText = document.getElementById('favorite-text');
+  const commentForm = document.getElementById('comment-form') as HTMLFormElement;
+  const commentContent = document.getElementById('comment-content') as HTMLTextAreaElement;
+  const charCount = document.getElementById('char-count');
+  const commentsList = document.getElementById('comments-list');
+  const commentFormContainer = document.getElementById('comment-form-container');
+  const loginPrompt = document.getElementById('login-prompt');
+
+  let isFavorite = false;
+  const isAuthenticated = authService.isAuthenticated();
+
+  // Cargar producto
+  async function loadProduct() {
+    try {
+      const product = await productService.getById(productId);
+
+      // Rellenar información
+      document.getElementById('product-image')?.setAttribute('src', product.image_url);
+      document.getElementById('product-image')?.setAttribute('alt', product.name);
+      document.getElementById('product-name')!.textContent = product.name;
+      document.getElementById('product-price')!.textContent = formatPrice(product.price);
+      document.getElementById('product-description')!.textContent = product.description;
+
+      // Mostrar producto
+      loadingState?.classList.add('hidden');
+      productDetail?.classList.remove('hidden');
+
+      // Verificar si es favorito (solo si está autenticado)
+      if (isAuthenticated) {
+        await checkFavoriteStatus();
+      }
+
+    } catch (error) {
+      console.error('Error al cargar producto:', error);
+      loadingState?.classList.add('hidden');
+      errorState?.classList.remove('hidden');
+    }
+  }
+
+  // Verificar estado de favorito
+  async function checkFavoriteStatus() {
+    try {
+      isFavorite = await favoriteService.isFavorite(productId);
+      updateFavoriteButton();
+    } catch (error) {
+      console.error('Error al verificar favorito:', error);
+    }
+  }
+
+  // Actualizar botón de favorito
+  function updateFavoriteButton() {
+    if (isFavorite) {
+      favoriteIcon!.textContent = '❤️';
+      favoriteText!.textContent = 'Quitar de favoritos';
+      favoriteBtn?.classList.add('border-red-500', 'text-red-600');
+    } else {
+      favoriteIcon!.textContent = '🤍';
+      favoriteText!.textContent = 'Agregar a favoritos';
+      favoriteBtn?.classList.remove('border-red-500', 'text-red-600');
+    }
+  }
+
+  // Toggle favorito
+  favoriteBtn?.addEventListener('click', async () => {
+    if (!isAuthenticated) {
+      window.location.href = '/login';
+      return;
+    }
+
+    try {
+      if (isFavorite) {
+        await favoriteService.remove(productId);
+        isFavorite = false;
+      } else {
+        await favoriteService.add(productId);
+        isFavorite = true;
+      }
+      updateFavoriteButton();
+    } catch (error) {
+      console.error('Error al toggle favorito:', error);
+      alert('Error al actualizar favoritos');
+    }
+  });
+
+  // Cargar comentarios
+  async function loadComments() {
+    try {
+      const comments = await commentService.getByProduct(productId);
+
+      if (comments.length === 0) {
+        commentsList!.innerHTML = `
+          <p class="text-gray-500 text-center py-8">No hay comentarios aún. ¡Sé el primero en comentar!</p>
+        `;
+        return;
+      }
+
+      commentsList!.innerHTML = comments.map((comment: any) => `
+        <div class="bg-white p-4 rounded-lg shadow">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center flex-shrink-0">
+              <span class="text-indigo-600 font-semibold">${comment.user?.name?.charAt(0).toUpperCase() || '?'}</span>
+            </div>
+            <div class="flex-grow">
+              <p class="font-semibold text-gray-900">${comment.user?.name || 'Usuario'}</p>
+              <p class="text-gray-700 mt-1">${comment.content}</p>
+              <p class="text-xs text-gray-500 mt-2">${new Date(comment.created_at).toLocaleDateString('es-ES')}</p>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+    } catch (error) {
+      console.error('Error al cargar comentarios:', error);
+      commentsList!.innerHTML = `
+        <p class="text-red-500 text-center py-8">Error al cargar comentarios</p>
+      `;
+    }
+  }
+
+  // Contador de caracteres
+  commentContent?.addEventListener('input', () => {
+    if (charCount) {
+      charCount.textContent = commentContent.value.length.toString();
+    }
+  });
+
+  // Submit comentario
+  commentForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const content = commentContent.value.trim();
+    
+    if (!validateComment(content)) {
+      const errorEl = document.getElementById('content-error');
+      if (errorEl) {
+        errorEl.textContent = 'El comentario debe tener entre 1 y 200 caracteres';
+        errorEl.classList.remove('hidden');
+      }
+      return;
+    }
+
+    const submitBtn = document.getElementById('comment-submit-btn') as HTMLButtonElement;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Publicando...';
+
+    try {
+      await commentService.create(productId, content);
+      commentContent.value = '';
+      if (charCount) charCount.textContent = '0';
+      await loadComments();
+      
+      // Scroll a comentarios
+      commentsList?.scrollIntoView({ behavior: 'smooth' });
+    } catch (error) {
+      console.error('Error al crear comentario:', error);
+      alert('Error al publicar comentario');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Publicar Comentario';
+    }
+  });
+
+  // Mostrar/ocultar formulario de comentario
+  if (isAuthenticated) {
+    commentFormContainer?.classList.remove('hidden');
+    loginPrompt?.classList.add('hidden');
+  } else {
+    commentFormContainer?.classList.add('hidden');
+    loginPrompt?.classList.remove('hidden');
+  }
+
+  // Inicializar
+  loadProduct();
+  loadComments();
+</script>

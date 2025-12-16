@@ -1,0 +1,235 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Iniciar Sesión">
+  <div class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8">
+      <!-- Header -->
+      <div class="text-center">
+        <a href="/" class="text-4xl">🛍️</a>
+        <h2 class="mt-6 text-3xl font-extrabold text-gray-900">
+          Iniciar Sesión
+        </h2>
+        <p class="mt-2 text-sm text-gray-600">
+          ¿No tienes cuenta?
+          <a href="/register" class="font-medium text-indigo-600 hover:text-indigo-500">
+            Regístrate aquí
+          </a>
+        </p>
+      </div>
+
+      <!-- Form -->
+      <form id="login-form" class="mt-8 space-y-6">
+        <!-- Alert container -->
+        <div id="alert-container" class="hidden"></div>
+
+        <div class="rounded-md shadow-sm space-y-4">
+          <!-- Email -->
+          <div>
+            <label for="email" class="block text-sm font-medium text-gray-700 mb-1">
+              Correo Electrónico
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              class="appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+              placeholder="tu@email.com"
+            />
+            <p id="email-error" class="mt-1 text-sm text-red-600 hidden"></p>
+          </div>
+
+          <!-- Password -->
+          <div>
+            <label for="password" class="block text-sm font-medium text-gray-700 mb-1">
+              Contraseña
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+              class="appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+              placeholder="••••••••"
+            />
+            <p id="password-error" class="mt-1 text-sm text-red-600 hidden"></p>
+          </div>
+        </div>
+
+        <!-- Remember & Forgot -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center">
+            <input
+              id="remember-me"
+              name="remember-me"
+              type="checkbox"
+              class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+            />
+            <label for="remember-me" class="ml-2 block text-sm text-gray-900">
+              Recordarme
+            </label>
+          </div>
+        </div>
+
+        <!-- Submit button -->
+        <div>
+          <button
+            type="submit"
+            id="submit-btn"
+            class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <span id="btn-text">Iniciar Sesión</span>
+            <span id="btn-loading" class="hidden">
+              <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <!-- Back to home -->
+        <div class="text-center">
+          <a href="/" class="text-sm text-gray-600 hover:text-indigo-600 transition">
+            ← Volver al inicio
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { authService } from '../services/api.ts';
+  import { authActions } from '../stores/authStore.ts';
+  import { validateEmail } from '../utils/helpers.ts';
+
+  const form = document.getElementById('login-form') as HTMLFormElement;
+  const emailInput = document.getElementById('email') as HTMLInputElement;
+  const passwordInput = document.getElementById('password') as HTMLInputElement;
+  const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+  const btnText = document.getElementById('btn-text');
+  const btnLoading = document.getElementById('btn-loading');
+  const alertContainer = document.getElementById('alert-container');
+
+  // Limpiar errores
+  function clearErrors() {
+    document.getElementById('email-error')?.classList.add('hidden');
+    document.getElementById('password-error')?.classList.add('hidden');
+    emailInput.classList.remove('border-red-500');
+    passwordInput.classList.remove('border-red-500');
+    alertContainer?.classList.add('hidden');
+  }
+
+  // Mostrar error
+  function showError(field: string, message: string) {
+    const errorElement = document.getElementById(`${field}-error`);
+    const inputElement = document.getElementById(field) as HTMLInputElement;
+    
+    if (errorElement && inputElement) {
+      errorElement.textContent = message;
+      errorElement.classList.remove('hidden');
+      inputElement.classList.add('border-red-500');
+    }
+  }
+
+  // Mostrar alerta
+  function showAlert(message: string, type: 'success' | 'error') {
+    if (!alertContainer) return;
+    
+    const bgColor = type === 'success' ? 'bg-green-50 border-green-400 text-green-800' : 'bg-red-50 border-red-400 text-red-800';
+    alertContainer.innerHTML = `
+      <div class="${bgColor} border-l-4 p-4 rounded">
+        <p class="text-sm">${message}</p>
+      </div>
+    `;
+    alertContainer.classList.remove('hidden');
+  }
+
+  // Validar formulario
+  function validateForm(): boolean {
+    clearErrors();
+    let isValid = true;
+
+    // Validar email
+    if (!emailInput.value) {
+      showError('email', 'El correo electrónico es requerido');
+      isValid = false;
+    } else if (!validateEmail(emailInput.value)) {
+      showError('email', 'Ingresa un correo electrónico válido');
+      isValid = false;
+    }
+
+    // Validar password
+    if (!passwordInput.value) {
+      showError('password', 'La contraseña es requerida');
+      isValid = false;
+    } else if (passwordInput.value.length < 8) {
+      showError('password', 'La contraseña debe tener al menos 8 caracteres');
+      isValid = false;
+    }
+
+    return isValid;
+  }
+
+  // Submit handler
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    if (!validateForm()) return;
+
+    // Deshabilitar botón y mostrar loading
+    submitBtn.disabled = true;
+    btnText?.classList.add('hidden');
+    btnLoading?.classList.remove('hidden');
+
+    try {
+      const response = await authService.login(emailInput.value, passwordInput.value);
+
+      if (response.token && response.user) {
+        // Guardar en store
+        authActions.setAuth(response.token, response.user);
+        
+        showAlert('¡Inicio de sesión exitoso! Redirigiendo...', 'success');
+        
+        // Redirigir según el rol
+        setTimeout(() => {
+          if (response.user.role === 'admin') {
+            window.location.href = '/admin';
+          } else {
+            window.location.href = '/products';
+          }
+        }, 1000);
+      }
+    } catch (error: any) {
+      console.error('Error en login:', error);
+      
+      if (error.response?.status === 401) {
+        showAlert('Credenciales incorrectas. Verifica tu email y contraseña.', 'error');
+      } else if (error.response?.data?.message) {
+        showAlert(error.response.data.message, 'error');
+      } else {
+        showAlert('Error al iniciar sesión. Intenta de nuevo.', 'error');
+      }
+      
+      // Rehabilitar botón
+      submitBtn.disabled = false;
+      btnText?.classList.remove('hidden');
+      btnLoading?.classList.add('hidden');
+    }
+  });
+
+  // Si ya está autenticado, redirigir
+  if (authService.isAuthenticated()) {
+    const user = authService.getCurrentUser();
+    if (user?.role === 'admin') {
+      window.location.href = '/admin';
+    } else {
+      window.location.href = '/products';
+    }
+  }
+</script>

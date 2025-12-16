@@ -1,0 +1,168 @@
+---
+// Componente del Header/Navbar
+---
+
+<header class="bg-white shadow-md sticky top-0 z-50">
+  <nav class="container mx-auto px-4 py-4">
+    <div class="flex items-center justify-between">
+      <!-- Logo -->
+      <a href="/" class="text-2xl font-bold text-indigo-600 hover:text-indigo-700 transition">
+        🛍️ Mini Catálogo
+      </a>
+
+      <!-- Navegación Desktop -->
+      <div class="hidden md:flex items-center gap-6">
+        <a href="/" class="text-gray-700 hover:text-indigo-600 transition font-medium">
+          Catálogo
+        </a>
+        <a href="/favorites" class="text-gray-700 hover:text-indigo-600 transition font-medium" id="favorites-link">
+          ❤️ Favoritos
+        </a>
+        
+        <!-- Links de autenticación (se mostrarán/ocultarán con JS) -->
+        <div id="auth-links-guest" class="flex items-center gap-4">
+          <a href="/login" class="text-gray-700 hover:text-indigo-600 transition font-medium">
+            Iniciar Sesión
+          </a>
+          <a href="/register" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition">
+            Registrarse
+          </a>
+        </div>
+
+        <div id="auth-links-user" class="hidden items-center gap-4">
+          <span id="user-name" class="text-gray-700 font-medium"></span>
+          <a href="/admin" id="admin-link" class="hidden text-gray-700 hover:text-indigo-600 transition font-medium">
+            👨‍💼 Admin
+          </a>
+          <button id="logout-btn" class="text-red-600 hover:text-red-700 transition font-medium">
+            Cerrar Sesión
+          </button>
+        </div>
+      </div>
+
+      <!-- Menú móvil (botón) -->
+      <button id="mobile-menu-btn" class="md:hidden text-gray-700 hover:text-indigo-600">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Menú móvil (desplegable) -->
+    <div id="mobile-menu" class="hidden md:hidden mt-4 pb-4 border-t pt-4">
+      <div class="flex flex-col gap-4">
+        <a href="/" class="text-gray-700 hover:text-indigo-600 transition font-medium">
+          Catálogo
+        </a>
+        <a href="/favorites" class="text-gray-700 hover:text-indigo-600 transition font-medium">
+          ❤️ Favoritos
+        </a>
+        
+        <div id="mobile-auth-guest" class="flex flex-col gap-2">
+          <a href="/login" class="text-gray-700 hover:text-indigo-600 transition font-medium">
+            Iniciar Sesión
+          </a>
+          <a href="/register" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition text-center">
+            Registrarse
+          </a>
+        </div>
+
+        <div id="mobile-auth-user" class="hidden flex-col gap-2">
+          <span id="mobile-user-name" class="text-gray-700 font-medium"></span>
+          <a href="/admin" id="mobile-admin-link" class="hidden text-gray-700 hover:text-indigo-600 transition font-medium">
+            👨‍💼 Admin
+          </a>
+          <button id="mobile-logout-btn" class="text-red-600 hover:text-red-700 transition font-medium text-left">
+            Cerrar Sesión
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<script>
+  import { authService } from '../../services/api';
+
+  // Toggle menú móvil
+  const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+
+  mobileMenuBtn?.addEventListener('click', () => {
+    mobileMenu?.classList.toggle('hidden');
+  });
+
+  // Verificar autenticación y actualizar UI
+  function updateAuthUI() {
+    const isAuth = authService.isAuthenticated();
+    const user = authService.getCurrentUser();
+
+    // Desktop
+    const guestLinks = document.getElementById('auth-links-guest');
+    const userLinks = document.getElementById('auth-links-user');
+    const userName = document.getElementById('user-name');
+    const adminLink = document.getElementById('admin-link');
+    const favoritesLink = document.getElementById('favorites-link');
+
+    // Mobile
+    const mobileGuestLinks = document.getElementById('mobile-auth-guest');
+    const mobileUserLinks = document.getElementById('mobile-auth-user');
+    const mobileUserName = document.getElementById('mobile-user-name');
+    const mobileAdminLink = document.getElementById('mobile-admin-link');
+
+    if (isAuth && user) {
+      // Mostrar links de usuario autenticado
+      guestLinks?.classList.add('hidden');
+      userLinks?.classList.remove('hidden');
+      userLinks?.classList.add('flex');
+      userName!.textContent = `👋 ${user.name}`;
+
+      mobileGuestLinks?.classList.add('hidden');
+      mobileUserLinks?.classList.remove('hidden');
+      mobileUserLinks?.classList.add('flex');
+      mobileUserName!.textContent = `👋 ${user.name}`;
+
+      // Mostrar link de admin si es admin
+      if (user.role === 'admin') {
+        adminLink?.classList.remove('hidden');
+        mobileAdminLink?.classList.remove('hidden');
+      }
+    } else {
+      // Mostrar links de invitado
+      guestLinks?.classList.remove('hidden');
+      userLinks?.classList.add('hidden');
+      
+      mobileGuestLinks?.classList.remove('hidden');
+      mobileUserLinks?.classList.add('hidden');
+
+      // Ocultar favoritos para usuarios no autenticados
+      if (window.location.pathname === '/favorites') {
+        window.location.href = '/login';
+      }
+    }
+  }
+
+  // Logout handler
+  async function handleLogout() {
+    try {
+      await authService.logout();
+      window.location.href = '/';
+    } catch (error) {
+      console.error('Error al cerrar sesión:', error);
+      // Forzar limpieza local
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('user');
+      window.location.href = '/';
+    }
+  }
+
+  // Event listeners para logout
+  document.getElementById('logout-btn')?.addEventListener('click', handleLogout);
+  document.getElementById('mobile-logout-btn')?.addEventListener('click', handleLogout);
+
+  // Actualizar UI al cargar la página
+  updateAuthUI();
+
+  // Escuchar cambios en localStorage (para sincronizar entre pestañas)
+  window.addEventListener('storage', updateAuthUI);
+</script>

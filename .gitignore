@@ -1,0 +1,217 @@
+# ============================================
+# MINI CATÁLOGO - GITIGNORE
+# ============================================
+
+# ============================================
+# DOCUMENTATION & ENV FILES (ROOT ONLY)
+# ============================================
+
+# README files (solo en raíz del proyecto)
+/README.md
+/STRUCTURE.md
+
+# Environment files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# ============================================
+# BACKEND - LARAVEL
+# ============================================
+
+# Laravel specific
+backend/vendor/
+backend/node_modules/
+backend/.env
+backend/.env.backup
+backend/.env.production
+backend/storage/*.key
+backend/Homestead.json
+backend/Homestead.yaml
+backend/npm-debug.log
+backend/yarn-error.log
+backend/.phpunit.result.cache
+backend/storage/app/*
+!backend/storage/app/.gitkeep
+!backend/storage/app/public/
+backend/storage/framework/cache/*
+!backend/storage/framework/cache/.gitkeep
+backend/storage/framework/sessions/*
+!backend/storage/framework/sessions/.gitkeep
+backend/storage/framework/testing/*
+!backend/storage/framework/testing/.gitkeep
+backend/storage/framework/views/*
+!backend/storage/framework/views/.gitkeep
+backend/storage/logs/*
+!backend/storage/logs/.gitkeep
+backend/bootstrap/cache/*
+!backend/bootstrap/cache/.gitkeep
+backend/public/storage
+backend/public/hot
+
+# Firebase credentials
+backend/storage/firebase-credentials.json
+backend/firebase-credentials.json
+**/firebase-credentials.json
+**/firebase-adminsdk-*.json
+
+# ============================================
+# FRONTEND - ASTRO
+# ============================================
+
+# Dependencies
+frontend/node_modules/
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
+
+# Environment variables
+frontend/.env
+frontend/.env.local
+frontend/.env.production
+frontend/.env.*.local
+
+# Build outputs
+frontend/dist/
+frontend/.astro/
+frontend/.output/
+
+# Logs
+frontend/logs/
+frontend/*.log
+
+# MacOS
+frontend/.DS_Store
+
+# IDE
+frontend/.vscode/*
+!frontend/.vscode/extensions.json
+!frontend/.vscode/settings.json
+frontend/.idea/
+
+# ============================================
+# GENERAL
+# ============================================
+
+# Operating System
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.settings/
+.classpath
+*.sublime-project
+*.sublime-workspace
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Temporary files
+*.tmp
+*.temp
+*.cache
+.cache/
+
+# Testing
+coverage/
+*.coverage
+.nyc_output/
+.phpunit.cache
+
+# Package manager locks (optional, descomentar si quieres ignorarlos)
+# package-lock.json
+# yarn.lock
+# composer.lock
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.backup
+.env.production
+
+# Database
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+
+# Backup files
+*.backup
+*.bak
+*.old
+
+# Compiled files
+*.com
+*.class
+*.dll
+*.exe
+*.o
+*.so
+
+# Archives
+*.7z
+*.dmg
+*.gz
+*.iso
+*.jar
+*.rar
+*.tar
+*.zip
+
+# ============================================
+# PROJECT SPECIFIC
+# ============================================
+
+# Uploaded files (except examples)
+backend/storage/app/public/products/*
+!backend/storage/app/public/products/.gitkeep
+
+# Documentation build
+docs/_build/
+docs/.doctrees/
+
+# Notes and TODOs (personal)
+NOTES.md
+TODO.md
+.notes/
+.env.example
+backend/.env.example
+backend/.env.example
+backend/FASE_3_RESUMEN.md
+backend/FIREBASE_SETUP.md
+backend/FIREBASE_QUICKSTART.md
+backend/.env.example
+backend/.env.example
+backend/FASE_4_RESUMEN.md
+frontend/FASE_5_6_RESUMEN.md
+FASE_5_6_COMPLETADAS.md
+backend/SUPABASE_SETUP.md
+FASE_7_8_COMPLETADAS.md
+backend/.env.example
+backend/.env.example
+FASE_9_10_COMPLETADAS.md
+frontend/FASE_9_10_RESUMEN.md
+
+backend/storage/catalogo-1f161-firebase-adminsdk-fbsvc-d6ee85544a.json

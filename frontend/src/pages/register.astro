@@ -1,0 +1,302 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Registro">
+  <div class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8">
+      <!-- Header -->
+      <div class="text-center">
+        <a href="/" class="text-4xl">🛍️</a>
+        <h2 class="mt-6 text-3xl font-extrabold text-gray-900">
+          Crear Cuenta
+        </h2>
+        <p class="mt-2 text-sm text-gray-600">
+          ¿Ya tienes cuenta?
+          <a href="/login" class="font-medium text-indigo-600 hover:text-indigo-500">
+            Inicia sesión aquí
+          </a>
+        </p>
+      </div>
+
+      <!-- Form -->
+      <form id="register-form" class="mt-8 space-y-6">
+        <!-- Alert container -->
+        <div id="alert-container" class="hidden"></div>
+
+        <div class="rounded-md shadow-sm space-y-4">
+          <!-- Name -->
+          <div>
+            <label for="name" class="block text-sm font-medium text-gray-700 mb-1">
+              Nombre Completo
+            </label>
+            <input
+              id="name"
+              name="name"
+              type="text"
+              autocomplete="name"
+              required
+              class="appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+              placeholder="Juan Pérez"
+            />
+            <p id="name-error" class="mt-1 text-sm text-red-600 hidden"></p>
+          </div>
+
+          <!-- Email -->
+          <div>
+            <label for="email" class="block text-sm font-medium text-gray-700 mb-1">
+              Correo Electrónico
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              class="appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+              placeholder="tu@email.com"
+            />
+            <p id="email-error" class="mt-1 text-sm text-red-600 hidden"></p>
+          </div>
+
+          <!-- Password -->
+          <div>
+            <label for="password" class="block text-sm font-medium text-gray-700 mb-1">
+              Contraseña
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="new-password"
+              required
+              class="appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+              placeholder="Mínimo 8 caracteres"
+            />
+            <p id="password-error" class="mt-1 text-sm text-red-600 hidden"></p>
+            <p class="mt-1 text-xs text-gray-500">Mínimo 8 caracteres</p>
+          </div>
+
+          <!-- Password Confirmation -->
+          <div>
+            <label for="password_confirmation" class="block text-sm font-medium text-gray-700 mb-1">
+              Confirmar Contraseña
+            </label>
+            <input
+              id="password_confirmation"
+              name="password_confirmation"
+              type="password"
+              autocomplete="new-password"
+              required
+              class="appearance-none rounded-lg relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm"
+              placeholder="Confirma tu contraseña"
+            />
+            <p id="password_confirmation-error" class="mt-1 text-sm text-red-600 hidden"></p>
+          </div>
+        </div>
+
+        <!-- Terms -->
+        <div class="flex items-start">
+          <input
+            id="terms"
+            name="terms"
+            type="checkbox"
+            required
+            class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded mt-1"
+          />
+          <label for="terms" class="ml-2 block text-sm text-gray-900">
+            Acepto los términos y condiciones de uso
+          </label>
+        </div>
+        <p id="terms-error" class="text-sm text-red-600 hidden"></p>
+
+        <!-- Submit button -->
+        <div>
+          <button
+            type="submit"
+            id="submit-btn"
+            class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <span id="btn-text">Crear Cuenta</span>
+            <span id="btn-loading" class="hidden">
+              <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <!-- Back to home -->
+        <div class="text-center">
+          <a href="/" class="text-sm text-gray-600 hover:text-indigo-600 transition">
+            ← Volver al inicio
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  import { authService } from '../services/api.ts';
+  import { authActions } from '../stores/authStore.ts';
+  import { validateEmail, validatePassword } from '../utils/helpers.ts';
+
+  const form = document.getElementById('register-form') as HTMLFormElement;
+  const nameInput = document.getElementById('name') as HTMLInputElement;
+  const emailInput = document.getElementById('email') as HTMLInputElement;
+  const passwordInput = document.getElementById('password') as HTMLInputElement;
+  const passwordConfirmationInput = document.getElementById('password_confirmation') as HTMLInputElement;
+  const termsCheckbox = document.getElementById('terms') as HTMLInputElement;
+  const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+  const btnText = document.getElementById('btn-text');
+  const btnLoading = document.getElementById('btn-loading');
+  const alertContainer = document.getElementById('alert-container');
+
+  // Limpiar errores
+  function clearErrors() {
+    const errorIds = ['name-error', 'email-error', 'password-error', 'password_confirmation-error', 'terms-error'];
+    errorIds.forEach(id => {
+      document.getElementById(id)?.classList.add('hidden');
+    });
+    
+    [nameInput, emailInput, passwordInput, passwordConfirmationInput].forEach(input => {
+      input?.classList.remove('border-red-500');
+    });
+    
+    alertContainer?.classList.add('hidden');
+  }
+
+  // Mostrar error
+  function showError(field: string, message: string) {
+    const errorElement = document.getElementById(`${field}-error`);
+    const inputElement = document.getElementById(field) as HTMLInputElement;
+    
+    if (errorElement) {
+      errorElement.textContent = message;
+      errorElement.classList.remove('hidden');
+    }
+    
+    if (inputElement) {
+      inputElement.classList.add('border-red-500');
+    }
+  }
+
+  // Mostrar alerta
+  function showAlert(message: string, type: 'success' | 'error') {
+    if (!alertContainer) return;
+    
+    const bgColor = type === 'success' ? 'bg-green-50 border-green-400 text-green-800' : 'bg-red-50 border-red-400 text-red-800';
+    alertContainer.innerHTML = `
+      <div class="${bgColor} border-l-4 p-4 rounded">
+        <p class="text-sm">${message}</p>
+      </div>
+    `;
+    alertContainer.classList.remove('hidden');
+  }
+
+  // Validar formulario
+  function validateForm(): boolean {
+    clearErrors();
+    let isValid = true;
+
+    // Validar nombre
+    if (!nameInput.value || nameInput.value.trim().length < 3) {
+      showError('name', 'El nombre debe tener al menos 3 caracteres');
+      isValid = false;
+    }
+
+    // Validar email
+    if (!emailInput.value) {
+      showError('email', 'El correo electrónico es requerido');
+      isValid = false;
+    } else if (!validateEmail(emailInput.value)) {
+      showError('email', 'Ingresa un correo electrónico válido');
+      isValid = false;
+    }
+
+    // Validar password
+    if (!passwordInput.value) {
+      showError('password', 'La contraseña es requerida');
+      isValid = false;
+    } else if (!validatePassword(passwordInput.value)) {
+      showError('password', 'La contraseña debe tener al menos 8 caracteres');
+      isValid = false;
+    }
+
+    // Validar confirmación de password
+    if (!passwordConfirmationInput.value) {
+      showError('password_confirmation', 'Confirma tu contraseña');
+      isValid = false;
+    } else if (passwordInput.value !== passwordConfirmationInput.value) {
+      showError('password_confirmation', 'Las contraseñas no coinciden');
+      isValid = false;
+    }
+
+    // Validar términos
+    if (!termsCheckbox.checked) {
+      showError('terms', 'Debes aceptar los términos y condiciones');
+      isValid = false;
+    }
+
+    return isValid;
+  }
+
+  // Submit handler
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    if (!validateForm()) return;
+
+    // Deshabilitar botón y mostrar loading
+    submitBtn.disabled = true;
+    btnText?.classList.add('hidden');
+    btnLoading?.classList.remove('hidden');
+
+    try {
+      const response = await authService.register({
+        name: nameInput.value.trim(),
+        email: emailInput.value.trim(),
+        password: passwordInput.value,
+        password_confirmation: passwordConfirmationInput.value,
+      });
+
+      if (response.token && response.user) {
+        // Guardar en store
+        authActions.setAuth(response.token, response.user);
+        
+        showAlert('¡Registro exitoso! Redirigiendo...', 'success');
+        
+        // Redirigir
+        setTimeout(() => {
+          window.location.href = '/products';
+        }, 1500);
+      }
+    } catch (error: any) {
+      console.error('Error en registro:', error);
+      
+      // Mostrar errores de validación del backend
+      if (error.response?.data?.errors) {
+        const errors = error.response.data.errors;
+        Object.keys(errors).forEach(field => {
+          showError(field, errors[field][0]);
+        });
+      } else if (error.response?.data?.message) {
+        showAlert(error.response.data.message, 'error');
+      } else {
+        showAlert('Error al crear la cuenta. Intenta de nuevo.', 'error');
+      }
+      
+      // Rehabilitar botón
+      submitBtn.disabled = false;
+      btnText?.classList.remove('hidden');
+      btnLoading?.classList.add('hidden');
+    }
+  });
+
+  // Si ya está autenticado, redirigir
+  if (authService.isAuthenticated()) {
+    window.location.href = '/products';
+  }
+</script>
